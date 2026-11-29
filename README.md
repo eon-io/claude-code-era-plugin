@@ -18,7 +18,7 @@ Run inside Claude Code:
 
 ## MCP Server
 
-The plugin connects to `https://console.era.eon.io/mcp` via HTTP. Authentication is handled by Era's own sign-in flow.
+The plugin connects to `https://mcp.eon.io/era` via HTTP, the Eon MCP's Era endpoint. Authentication is the Eon MCP's browser sign-in: sign in with your Eon account.
 
 ## Local Development
 

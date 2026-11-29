@@ -1,6 +1,6 @@
 ---
 name: era
-description: How to get onto Era and work in it from Claude Code - sign in to the era MCP server, provision a synthetic company (create_design_partner), reach its systems over REST or as custom MCP servers, and investigate across them. Use when a task needs a realistic company's Salesforce, Zendesk, Slack, Jira, Gong or Drive data.
+description: How to get onto Era and work in it from Claude Code - sign in to the era MCP server, provision a synthetic company (create_era_company), reach its systems over REST or as custom MCP servers, and investigate across them. Use when a task needs a realistic company's Salesforce, Zendesk, Slack, Jira, Gong or Drive data.
 ---
 
 # Era: a synthetic company's internal systems, opened to your agent
@@ -15,31 +15,38 @@ read-only, so the company does not change under the agent working in it.
 
 ## Get in
 
-This plugin ships one MCP server, `era`, which is the console itself at
-https://console.era.eon.io/mcp. It is OAuth-protected: run `/mcp`, find `era`,
-and sign in through the browser flow.
+This plugin ships one MCP server, `era`, which is Era on the Eon MCP at
+https://mcp.eon.io/era. Sign in with your Eon account: run `/mcp`, pick `era`,
+and authenticate in the browser with your Eon account.
 
-- `whoami` - the account and the companies it already holds.
-- `design_partner_options` / `list_connectors` - the industries, sizes and
-  systems a company can be built from.
-- `create_design_partner` - provisions one and returns the tenant-bound token
-  together with every system's MCP `url`, the `name` to register it under
-  (`<tenant>-<system>`) and the `headers` that product reads (Slack's `xoxb-`,
-  PagerDuty's `Token token=`, ...). It runs for seconds to minutes.
-- `rotate_token(tenant, connectors=["slack"])` - a credential scoped to part of
-  the fleet; `remove_design_partner` deprovisions one; `usage` reports what a
-  tenant has spent.
+- `list_era_companies` - the companies the account already holds; a successful
+  call also confirms you are signed in.
+- `get_era_catalog` / `estimate_era_company(size, model, connectors)` - the
+  industries, sizes and systems a company can be built from, and the rows and bytes a
+  company of that description would hold.
+- `create_era_company(industry, size, model, connectors)` - starts the build of
+  one (optional: `scenario`, `alias`, `labels`, `tags`, `subset`). It returns
+  at once with the company's `id`; the build runs for seconds to minutes, so
+  poll `get_era_company(id)` until its build state leaves accepted/running.
+- `create_era_company_token(id, connectors=["slack"])` - mints the tenant-bound
+  token, scoped to part of the fleet when you pass `connectors`, together with
+  every system's MCP `url`, the `name` to register it under
+  (`<id>-<system>`) and the `headers` that product reads (Slack's `xoxb-`,
+  PagerDuty's `Token token=`, ...). Minting again retires the previous token.
+- `add_era_company_connectors(id, connectors)` adds systems to a company;
+  `delete_era_company(id)` deprovisions one; `get_era_company_usage(id)` reports
+  what a company has spent and `get_era_account_usage` the whole account.
 
 ## Reach the systems
 
-`create_design_partner` gives you both doors, and one token opens them:
+`create_era_company_token` gives you both doors, and one token opens them:
 
 - **HTTP.** Each system answers plain REST at its base URL with the same token
   in the vendor's own auth shape. This is the door to use from a session: curl
   or a script, no configuration step.
 - **MCP.** Add a system as a custom MCP server (`claude mcp add`, or `era mcp
   <tenant> --client claude` prints the exact line) with the `url` and `headers`
-  the tool returned. Keep the `<tenant>-<system>` name it prints - one account
+  the tool returned. Keep the `<id>-<system>` name it prints - one account
   holds several companies, and a bare `slack` answers from whichever was
   registered last.
 
